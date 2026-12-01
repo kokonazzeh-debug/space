@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NAZZEH ULTRA NOVA | Arcade Space Shooter</title>
+    <!-- تحميل خط مستقبلي وخط عربي أنيق -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* إعادة ضبط شاملة لضمان ملء الشاشة بالكامل بدون أشرطة تمرير */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #03040b;
+            font-family: 'Cairo', 'Orbitron', sans-serif;
+            color: #ffffff;
+        }
+
+        /* لوحة الرسم الرئيسية ملء الشاشة */
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* طبقة واجهة المستخدم العلوية أثناء اللعب (HUD) */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 14px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(3, 5, 18, 0.85) 0%, rgba(3, 5, 18, 0) 100%);
+        }
+
+        .hud-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: rgba(12, 20, 46, 0.72);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            border-radius: 12px;
+            padding: 6px 14px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.15);
+            display: flex;
+            flex-direction: column;
+            min-width: 95px;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #7dd3fc;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.8);
+        }
+
+        #comboBadge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 900;
+            color: #facc15;
+            text-shadow: 0 0 12px #f59e0b;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.15s ease;
+        }
+
+        #comboBadge.active {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+
+        /* شريط طاقة Ultra Nova */
+        .nova-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 190px;
+            max-width: 42vw;
+        }
+
+        .nova-bar-bg {
+            width: 100%;
+            height: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(236, 72, 153, 0.5);
+            border-radius: 999px;
+            overflow: hidden;
+            box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8);
+        }
+
+        .nova-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00f3ff, #a855f7, #ec4899, #facc15);
+            border-radius: 999px;
+            transition: width 0.15s ease-out;
+            box-shadow: 0 0 12px #ec4899;
+        }
+
+        /* أزرار التحكم السريعة في الزاوية */
+        .hud-controls {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            color: #00f3ff;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .icon-btn:hover, .icon-btn:active {
+            background: rgba(0, 243, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 0 16px rgba(0, 243, 255, 0.5);
+        }
+
+        /* زر إطلاق قنبلة Ultra Nova العائم للهواتف والماوس */
+        #novaTriggerBtn {
+            position: fixed;
+            bottom: 34px;
+            left: 24px;
+            z-index: 12;
+            padding: 14px 22px;
+            border-radius: 999px;
+            border: 2px solid #facc15;
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.9) 0%, rgba(88, 28, 135, 0.95) 100%);
+            color: #ffffff;
+            font-family: 'Orbitron', 'Cairo', sans-serif;
+            font-weight: 900;
+            font-size: 0.95rem;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.4);
+            display: none;
+            animation: pulseNova 1.1s infinite alternate;
+        }
+
+        @keyframes pulseNova {
+            from { transform: scale(1); box-shadow: 0 0 18px rgba(236, 72, 153, 0.8); }
+            to { transform: scale(1.08); box-shadow: 0 0 34px rgba(250, 204, 21, 0.95); }
+        }
+
+        /* شريط صحة الزعيم (Boss HP Bar) */
+        #bossHud {
+            position: fixed;
+            top: 86px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(520px, 88vw);
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        #bossTitle {
+            font-family: 'Orbitron', 'Cairo', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 900;
+            color: #ff2a85;
+            text-shadow: 0 0 12px rgba(255, 42, 133, 0.9);
+            letter-spacing: 2px;
+        }
+
+        .boss-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: rgba(20, 5, 15, 0.85);
+            border: 1.5px solid #ff2a85;
+            border-radius: 999px;
+            overflow: hidden;
+            box-shadow: 0 0 18px rgba(255, 42, 133, 0.5);
+        }
+
+        #bossBarFill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444, #ff2a85, #f59e0b);
+            transition: width 0.1s linear;
+        }
+
+        /* العلامة المائية وحقوق الملكية الدائمة أسفل الشاشة */
+        #copyrightFooter {
+            position: fixed;
+            bottom: 8px;
+            right: 16px;
+            z-index: 15;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: rgba(186, 230, 253, 0.7);
+            text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
+            pointer-events: none;
+            background: rgba(3, 7, 18, 0.45);
+            padding: 4px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 243, 255, 0.2);
+        }
+
+        /* شاشات التراكب (البداية، الإيقاف المؤقت، نهاية اللعبة) */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            background: radial-gradient(circle at center, rgba(10, 18, 45, 0.82) 0%, rgba(2, 4, 12, 0.95) 100%);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .brand-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            color: #00f3ff;
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            background: rgba(0, 243, 255, 0.08);
+            padding: 6px 18px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.2rem, 7vw, 4.8rem);
+            font-weight: 900;
+            line-height: 1.08;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #ffffff 0%, #00f3ff 35%, #a855f7 70%, #ff2a85 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.55));
+            margin-bottom: 12px;
+        }
+
+        .game-subtitle {
+            font-size: clamp(0.95rem, 2.3vw, 1.2rem);
+            color: #cbd5e1;
+            max-width: 580px;
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        /* بطاقة التعليمات والمميزات */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+            gap: 12px;
+            width: 100%;
+            max-width: 680px;
+            margin-bottom: 30px;
+        }
+
+        .feature-card {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .feature-icon {
+            font-size: 1.5rem;
+        }
+
+        .feature-title {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #38bdf8;
+        }
+
+        .feature-desc {
+            font-size: 0.76rem;
+            color: #94a3b8;
+        }
+
+        /* أزرار اللعب الرئيسية بتصميم نيون بارز */
+        .btn-primary {
+            position: relative;
+            padding: 16px 46px;
+            font-family: 'Cairo', 'Orbitron', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #030712;
+            background: linear-gradient(90deg, #00f3ff 0%, #38bdf8 50%, #a855f7 100%);
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            letter-spacing: 1px;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.06) translateY(-2px);
+            box-shadow: 0 0 45px rgba(0, 243, 255, 0.95), 0 0 20px rgba(168, 85, 247, 0.8);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            margin-top: 14px;
+            padding: 11px 30px;
+            font-family: 'Cairo', 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 800;
+            color: #e2e8f0;
+            background: rgba(30, 41, 59, 0.75);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 243, 255, 0.18);
+            color: #ffffff;
+        }
+
+        .copyright-box {
+            margin-top: 28px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            letter-spacing: 1.5px;
+        }
+
+        .copyright-box span {
+            color: #00f3ff;
+            font-weight: 800;
+        }
+
+        /* إشعارات منتصف الشاشة (الموجات والزعماء) */
+        #waveBanner {
+            position: fixed;
+            top: 36%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.85);
+            z-index: 14;
+            pointer-events: none;
+            text-align: center;
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #waveBanner.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        #waveBannerTitle {
+            font-family: 'Orbitron', 'Cairo', sans-serif;
+            font-size: clamp(1.8rem, 5vw, 3.4rem);
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 25px #00f3ff, 0 0 50px #a855f7;
+            letter-spacing: 3px;
+        }
+
+        #waveBannerSub {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #facc15;
+            text-shadow: 0 0 12px rgba(250, 204, 21, 0.8);
+            margin-top: 4px;
+        }
+
+        @media (max-width: 640px) {
+            #hud {
+                padding: 10px 12px;
+            }
+            .stat-box {
+                padding: 4px 10px;
+                min-width: 76px;
+            }
+            .stat-value {
+                font-size: 1rem;
+            }
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- لوحة الرسم التفاعلية ملء الشاشة -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- شريط المعلومات العلوي أثناء اللعب -->
+    <div id="hud">
+        <div class="hud-group">
+            <div class="hud-row">
+                <div class="stat-box">
+                    <span class="stat-label">النقاط | SCORE</span>
+                    <span class="stat-value" id="scoreVal">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">أعلى رقم | BEST</span>
+                    <span class="stat-value" id="highScoreVal">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">الموجة | WAVE</span>
+                    <span class="stat-value" id="waveVal">1</span>
+                </div>
+            </div>
+            <div class="hud-row">
+                <!-- الأرواح والدرع -->
+                <div class="stat-box" style="flex-direction: row; align-items: center; gap: 8px;">
+                    <span class="stat-label">الدرع:</span>
+                    <span id="livesVal" style="font-size: 1.05rem; letter-spacing: 2px;">❤️❤️❤️</span>
+                </div>
+                <!-- شريط طاقة السوبر نوفا -->
+                <div class="nova-container">
+                    <div style="display:flex; justify-content:space-between; font-size:0.72rem; font-weight:800; color:#f472b6;">
+                        <span>⚡ ULTRA NOVA</span>
+                        <span id="novaPct">0%</span>
+                    </div>
+                    <div class="nova-bar-bg">
+                        <div class="nova-bar-fill" id="novaBarFill"></div>
+                    </div>
+                </div>
+                <div id="comboBadge">COMBO x2!</div>
+            </div>
+        </div>
+
+        <div class="hud-controls">
+            <button class="icon-btn" id="soundToggleBtn" title="تشغيل/كتم الصوت">🔊</button>
+            <button class="icon-btn" id="pauseBtn" title="إيقاف مؤقت">⏸️</button>
+        </div>
+    </div>
+
+    <!-- شريط صحة الزعيم -->
+    <div id="bossHud">
+        <div id="bossTitle">⚠️ DREADNOUGHT OMEGA ⚠️</div>
+        <div class="boss-bar-bg">
+            <div id="bossBarFill"></div>
+        </div>
+    </div>
+
+    <!-- إشعار بداية الموجة -->
+    <div id="waveBanner">
+        <div id="waveBannerTitle">WAVE 1</div>
+        <div id="waveBannerSub">استعد للمعركة!</div>
+    </div>
+
+    <!-- زر إطلاق قنبلة Ultra Nova عند اكتمال الطاقة -->
+    <button id="novaTriggerBtn">💥 إطلاق ULTRA NOVA</button>
+
+    <!-- علامة الحقوق الدائمة في زاوية الشاشة -->
+    <div id="copyrightFooter">© 2026 NAZZEH ULTRA NOVA</div>
+
+    <!-- شاشة البداية الرئيسية -->
+    <div class="overlay-screen" id="startScreen">
+        <div class="brand-badge">ARCADE EDITION • 60 FPS</div>
+        <h1 class="game-title">NAZZEH ULTRA NOVA</h1>
+        <p class="game-subtitle">
+            انطلق في معركة مجرية فائقة السرعة بأسلوب الأركيد الكلاسيكي المطور! طوّر أسلحتك، اجمع بلورات الطاقة، ودمّر أساطيل الغزاة والزعماء العملاقين.
+        </p>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🕹️</div>
+                <div class="feature-title">تحكم سلس ومباشر</div>
+                <div class="feature-desc">باللمس، الماوس، أو الأسهم</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <div class="feature-title">تطوير الأسلحة</div>
+                <div class="feature-desc">ليزر ثلاثي، بلازما، ودرع طاقة</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">💥</div>
+                <div class="feature-title">ضربة ULTRA NOVA</div>
+                <div class="feature-desc">مسح شامل للشاشة (زر Space)</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">👾</div>
+                <div class="feature-title">معارك الزعماء</div>
+                <div class="feature-desc">تحديات ملحمية كل 3 موجات</div>
+            </div>
+        </div>
+
+        <button class="btn-primary" id="startBtn">🚀 ابدأ المعركة الآن</button>
+
+        <div class="copyright-box">
+            ALL RIGHTS RESERVED © 2026 <span>NAZZEH ULTRA NOVA</span>
+        </div>
+    </div>
+
+    <!-- شاشة الإيقاف المؤقت -->
+    <div class="overlay-screen hidden" id="pauseScreen">
+        <div class="brand-badge">NAZZEH ULTRA NOVA</div>
+        <h2 class="game-title" style="font-size: clamp(2rem, 5vw, 3.5rem);">تم إيقاف اللعبة</h2>
+        <p class="game-subtitle">خذ نفساً عميقاً واستعد لمواصلة الدفاع عن المجرة.</p>
+        <button class="btn-primary" id="resumeBtn">▶️ متابعة اللعب</button>
+        <button class="btn-secondary" id="restartFromPauseBtn">🔄 إعادة البدء</button>
+        <div class="copyright-box">
+            © 2026 <span>NAZZEH ULTRA NOVA</span>
+        </div>
+    </div>
+
+    <!-- شاشة نهاية اللعبة -->
+    <div class="overlay-screen hidden" id="gameOverScreen">
+        <div class="brand-badge">MISSION COMPLETE</div>
+        <h2 class="game-title" style="font-size: clamp(2rem, 5.5vw, 3.8rem);">انتهت المعركة!</h2>
+        <p class="game-subtitle" id="finalStatsText">لقد حققت نتيجة رائعة في ساحة المعركة.</p>
+
+        <div class="features-grid" style="max-width: 440px;">
+            <div class="feature-card">
+                <div class="feature-title">النتيجة النهائية</div>
+                <div class="stat-value" id="finalScore">0</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-title">أعلى رقم قياسي</div>
+                <div class="stat-value" style="color:#facc15;" id="finalHighScore">0</div>
+            </div>
+        </div>
+
+        <button class="btn-primary" id="playAgainBtn">🔥 العب مجدداً</button>
+
+        <div class="copyright-box">
+            DESIGNED & DEVELOPED BY <span>NAZZEH ULTRA NOVA</span> © 2026
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * NAZZEH ULTRA NOVA - محرك لعبة الأركيد الفضائية المتكامل
+         * حقوق الملكية محفوظة لـ NAZZEH ULTRA NOVA © 2026
+         * ============================================================================
+         */
+
+        // --- إعداد اللوحة (Canvas) وضبط الدقة العالية (Retina / High-DPI) ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (player) {
+                player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+                player.y = Math.max(player.radius + 60, Math.min(height - player.radius - 20, player.y));
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- محرك المؤثرات الصوتية المدمج (Web Audio API Synthesizer) ---
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playLaser(weaponLevel = 1) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = weaponLevel >= 3 ? 'sawtooth' : 'triangle';
+                    const baseFreq = 680 + weaponLevel * 90;
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } catch (e) {}
+            }
+
+            playExplosion(size = 1) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const duration = Math.min(0.45, 0.15 + size * 0.12);
+                    const bufferSize = this.ctx.sampleRate * duration;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(600 / Math.sqrt(size), now);
+                    filter.frequency.exponentialRampToValueAtTime(60, now + duration);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(Math.min(0.28, 0.14 * size), now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start(now);
+                } catch (e) {}
+            }
+
+            playPowerup() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+                        gain.gain.setValueAtTime(0.1, now + idx * 0.055);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.16);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.055);
+                        osc.stop(now + idx * 0.055 + 0.16);
+                    });
+                } catch (e) {}
+            }
+
+            playNovaBlast() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(32, now + 0.85);
+
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.85);
+                    this.playExplosion(2.5);
+                } catch (e) {}
+            }
+
+            playHit() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch (e) {}
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // --- متغيرات حالة اللعبة ---
+        let gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('nazzeh_ultra_nova_best') || '0', 10);
+        let wave = 1;
+        let combo = 1;
+        let comboTimer = 0;
+        let novaCharge = 0; // من 0 إلى 100
+        let screenShake = 0;
+        let novaFlashAlpha = 0;
+        let lastTime = 0;
+
+        // عناصر واجهة المستخدم
+        const scoreVal = document.getElementById('scoreVal');
+        const highScoreVal = document.getElementById('highScoreVal');
+        const waveVal = document.getElementById('waveVal');
+        const livesVal = document.getElementById('livesVal');
+        const novaBarFill = document.getElementById('novaBarFill');
+        const novaPct = document.getElementById('novaPct');
+        const novaTriggerBtn = document.getElementById('novaTriggerBtn');
+        const comboBadge = document.getElementById('comboBadge');
+        const bossHud = document.getElementById('bossHud');
+        const bossTitle = document.getElementById('bossTitle');
+        const bossBarFill = document.getElementById('bossBarFill');
+        const waveBanner = document.getElementById('waveBanner');
+        const waveBannerTitle = document.getElementById('waveBannerTitle');
+        const waveBannerSub = document.getElementById('waveBannerSub');
+
+        highScoreVal.textContent = highScore.toLocaleString();
+
+        // --- خلفية النجوم والسديم الكوني المتحركة ---
+        const stars = [];
+        const nebulae = [
+            { x: 0.25, y: 0.3, r: 280, color: 'rgba(0, 243, 255, 0.06)' },
+            { x: 0.78, y: 0.65, r: 340, color: 'rgba(168, 85, 247, 0.07)' },
+            { x: 0.5, y: 0.15, r: 260, color: 'rgba(236, 72, 153, 0.05)' }
+        ];
+
+        function initStars() {
+            stars.length = 0;
+            const count = Math.floor((width * height) / 7500);
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 2.2 + 0.5,
+                    speed: Math.random() * 140 + 30,
+                    alpha: Math.random() * 0.8 + 0.2,
+                    color: Math.random() > 0.8 ? '#00f3ff' : (Math.random() > 0.8 ? '#e879f9' : '#ffffff')
+                });
+            }
+        }
+
+        // --- كائنات اللعب ---
+        let player = null;
+        let bullets = [];
+        let enemyBullets = [];
+        let enemies = [];
+        let particles = [];
+        let powerups = [];
+        let floatingTexts = [];
+        let shockwaves = [];
+        let boss = null;
+
+        // إدارة الموجات
+        let enemiesToSpawn = 0;
+        let spawnTimer = 0;
+        let waveTransitionTimer = 0;
+
+        // المدخلات (لوحة المفاتيح + الماوس + اللمس)
+        const keys = {};
+        let pointerActive = false;
+        let pointerX = width / 2;
+        let pointerY = height * 0.8;
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                if (gameState === 'PLAYING' && novaCharge >= 100) {
+                    triggerUltraNova();
+                }
+            }
+            if (e.code === 'Escape' || e.code === 'KeyP') {
+                if (gameState === 'PLAYING') pauseGame();
+                else if (gameState === 'PAUSED') resumeGame();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // التحكم بالماوس واللمس بسلاسة فائقة
+        function updatePointer(clientX, clientY) {
+            pointerX = clientX;
+            pointerY = clientY - 28; // إزاحة بسيطة للأعلى حتى لا يغطي الإصبع المركبة
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.button === 2 && novaCharge >= 100) {
+                triggerUltraNova();
+                return;
+            }
+            pointerActive = true;
+            updatePointer(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (pointerActive && gameState === 'PLAYING') {
+                updatePointer(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            pointerActive = false;
+        });
+
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.touches.length > 0) {
+                pointerActive = true;
+                updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (gameState !== 'PLAYING') return;
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                pointerActive = true;
+                updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            pointerActive = false;
+        });
+
+        // --- إنشاء مركبة اللاعب ---
+        function createPlayer() {
+            return {
+                x: width / 2,
+                y: height * 0.82,
+                radius: 22,
+                speed: 480,
+                lives: 3,
+                maxLives: 5,
+                weaponLevel: 1, // 1 إلى 4
+                rapidFireTimer: 0,
+                shieldTimer: 2.5, // حماية مؤقتة عند البداية
+                fireTimer: 0,
+                invulnTimer: 0,
+                tilt: 0
+            };
+        }
+
+        // --- إظهار إشعار الموجة ---
+        function showWaveBanner(title, subtitle) {
+            waveBannerTitle.textContent = title;
+            waveBannerSub.textContent = subtitle;
+            waveBanner.classList.add('show');
+            setTimeout(() => {
+                waveBanner.classList.remove('show');
+            }, 2200);
+        }
+
+        // --- بدء موجة جديدة ---
+        function startWave(waveNum) {
+            wave = waveNum;
+            waveVal.textContent = wave;
+
+            // كل 3 موجات يظهر زعيم عملاق
+            if (wave % 3 === 0) {
+                showWaveBanner(`⚠️ BOSS WAVE ${wave}`, 'احذر! زعيم المجرة يقترب');
+                spawnBoss(wave);
+            } else {
+                const subTexts = [
+                    'دمر أسطول الطليعة!',
+                    'سرعة الأعداء تزداد!',
+                    'اجمع بلورات تطوير الليزر!',
+                    'اشحن طاقة ULTRA NOVA!'
+                ];
+                showWaveBanner(`WAVE ${wave}`, subTexts[(wave - 1) % subTexts.length]);
+                enemiesToSpawn = 8 + wave * 3;
+                spawnTimer = 0.6;
+            }
+        }
+
+        // --- توليد الزعيم (Boss) ---
+        function spawnBoss(waveNum) {
+            const tier = Math.floor(waveNum / 3);
+            const names = ['DREADNOUGHT OMEGA', 'CYBER LEVIATHAN', 'NOVA OVERLORD', 'GALACTIC ANNIHILATOR'];
+            const maxHp = 450 + tier * 380;
+            boss = {
+                x: width / 2,
+                y: -110,
+                targetY: Math.min(185, height * 0.24),
+                radius: Math.min(68, width * 0.13),
+                hp: maxHp,
+                maxHp: maxHp,
+                vx: 130 + tier * 20,
+                shootTimer: 1.2,
+                patternIndex: 0,
+                hitFlash: 0,
+                name: names[(tier - 1) % names.length]
+            };
+            bossTitle.textContent = `⚠️ ${boss.name} ⚠️`;
+            bossBarFill.style.width = '100%';
+            bossHud.style.display = 'flex';
+        }
+
+        // --- توليد عدو عادي ---
+        function spawnEnemy() {
+            const margin = 45;
+            const x = margin + Math.random() * (width - margin * 2);
+            const rand = Math.random();
+            let type = 'drone';
+
+            if (wave >= 2 && rand > 0.65) type = 'interceptor';
+            if (wave >= 3 && rand > 0.82) type = 'cruiser';
+
+            if (type === 'drone') {
+                enemies.push({
+                    type: 'drone',
+                    x, y: -30,
+                    radius: 18,
+                    hp: 2 + Math.floor(wave * 0.5),
+                    maxHp: 2 + Math.floor(wave * 0.5),
+                    vy: 130 + Math.random() * 60 + wave * 8,
+                    vx: 0,
+                    score: 100,
+                    color: '#00f3ff',
+                    shootTimer: 1.5 + Math.random() * 2,
+                    hitFlash: 0,
+                    phase: Math.random() * Math.PI * 2
+                });
+            } else if (type === 'interceptor') {
+                enemies.push({
+                    type: 'interceptor',
+                    x, y: -35,
+                    radius: 20,
+                    hp: 3 + Math.floor(wave * 0.7),
+                    maxHp: 3 + Math.floor(wave * 0.7),
+                    vy: 165 + wave * 9,
+                    vx: (Math.random() > 0.5 ? 1 : -1) * 160,
+                    score: 180,
+                    color: '#a855f7',
+                    shootTimer: 1.2 + Math.random() * 1.5,
+                    hitFlash: 0,
+                    phase: Math.random() * Math.PI * 2
+                });
+            } else {
+                enemies.push({
+                    type: 'cruiser',
+                    x, y: -45,
+                    radius: 28,
+                    hp: 8 + wave * 2,
+                    maxHp: 8 + wave * 2,
+                    vy: 75 + wave * 4,
+                    vx: 0,
+                    score: 350,
+                    color: '#ff2a85',
+                    shootTimer: 1.4,
+                    hitFlash: 0,
+                    phase: 0
+                });
+            }
+        }
+
+        // --- إطلاق نار اللاعب ---
+        function firePlayerWeapons() {
+            const lvl = player.weaponLevel;
+            sound.playLaser(lvl);
+
+            const speed = -760;
+            if (lvl === 1) {
+                bullets.push({ x: player.x, y: player.y - 22, vx: 0, vy: speed, dmg: 2, color: '#00f3ff', r: 4 });
+            } else if (lvl === 2) {
+                bullets.push({ x: player.x - 11, y: player.y - 18, vx: 0, vy: speed, dmg: 2, color: '#00f3ff', r: 4 });
+                bullets.push({ x: player.x + 11, y: player.y - 18, vx: 0, vy: speed, dmg: 2, color: '#00f3ff', r: 4 });
+            } else if (lvl === 3) {
+                bullets.push({ x: player.x, y: player.y - 24, vx: 0, vy: speed, dmg: 2.5, color: '#38bdf8', r: 5 });
+                bullets.push({ x: player.x - 14, y: player.y - 14, vx: -95, vy: speed * 0.98, dmg: 2, color: '#a855f7', r: 4 });
+                bullets.push({ x: player.x + 14, y: player.y - 14, vx: 95, vy: speed * 0.98, dmg: 2, color: '#a855f7', r: 4 });
+            } else {
+                // المستوى الأقصى 4: مدفع البلازما الرباعي
+                bullets.push({ x: player.x - 8, y: player.y - 24, vx: 0, vy: speed * 1.05, dmg: 3, color: '#facc15', r: 5 });
+                bullets.push({ x: player.x + 8, y: player.y - 24, vx: 0, vy: speed * 1.05, dmg: 3, color: '#facc15', r: 5 });
+                bullets.push({ x: player.x - 20, y: player.y - 12, vx: -135, vy: speed * 0.96, dmg: 2.5, color: '#ec4899', r: 4.5 });
+                bullets.push({ x: player.x + 20, y: player.y - 12, vx: 135, vy: speed * 0.96, dmg: 2.5, color: '#ec4899', r: 4.5 });
+            }
+        }
+
+        // --- تفعيل ضربة ULTRA NOVA الساحقة ---
+        function triggerUltraNova() {
+            if (novaCharge < 100 || gameState !== 'PLAYING') return;
+            novaCharge = 0;
+            updateHud();
+
+            sound.playNovaBlast();
+            screenShake = 22;
+            novaFlashAlpha = 0.85;
+
+            // موجة صدمة بصرية عملاقة
+            shockwaves.push({
+                x: player.x,
+                y: player.y,
+                radius: 15,
+                maxRadius: Math.max(width, height) * 1.15,
+                alpha: 1,
+                color: '#00f3ff'
+            });
+            shockwaves.push({
+                x: player.x,
+                y: player.y,
+                radius: 5,
+                maxRadius: Math.max(width, height) * 0.95,
+                alpha: 1,
+                color: '#ec4899'
+            });
+
+            // مسح كافة طلقات الأعداء
+            enemyBullets.length = 0;
+
+            // تدمير جميع الأعداء على الشاشة
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                createExplosion(e.x, e.y, e.color, 22);
+                addScore(e.score);
+                enemies.splice(i, 1);
+            }
+
+            // إلحاق ضرر هائل بالزعيم إن وجد
+            if (boss) {
+                boss.hp -= 280;
+                boss.hitFlash = 0.25;
+                createExplosion(boss.x, boss.y, '#facc15', 35);
+                addFloatingText(boss.x, boss.y, '-280 NOVA!', '#facc15');
+                if (boss.hp <= 0) {
+                    destroyBoss();
+                } else {
+                    bossBarFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+                }
+            }
+
+            addFloatingText(player.x, player.y - 40, 'ULTRA NOVA BLAST!', '#00f3ff');
+        }
+
+        // --- تدمير الزعيم ---
+        function destroyBoss() {
+            if (!boss) return;
+            sound.playExplosion(3);
+            screenShake = 26;
+            novaFlashAlpha = 0.6;
+            createExplosion(boss.x, boss.y, '#ff2a85', 65);
+            createExplosion(boss.x - 30, boss.y + 20, '#facc15', 45);
+            createExplosion(boss.x + 30, boss.y - 20, '#00f3ff', 45);
+
+            addScore(2500 * Math.floor(wave / 3));
+            addFloatingText(boss.x, boss.y, 'BOSS DESTROYED! +2500', '#facc15');
+
+            // إسقاط هدايا متعددة من الزعيم
+            spawnPowerup(boss.x - 25, boss.y, 'weapon');
+            spawnPowerup(boss.x + 25, boss.y, 'shield');
+            spawnPowerup(boss.x, boss.y + 15, 'life');
+
+            boss = null;
+            bossHud.style.display = 'none';
+            waveTransitionTimer = 2.0;
+        }
+
+        // --- إسقاط تطويرات الطاقة ---
+        function spawnPowerup(x, y, forcedType = null) {
+            const types = [
+                { type: 'weapon', label: 'W', color: '#00f3ff' },
+                { type: 'rapid', label: 'R', color: '#facc15' },
+                { type: 'shield', label: 'S', color: '#38bdf8' },
+                { type: 'nova', label: 'N', color: '#ec4899' },
+                { type: 'life', label: '❤️', color: '#ef4444' }
+            ];
+
+            let chosen;
+            if (forcedType) {
+                chosen = types.find(t => t.type === forcedType) || types[0];
+            } else {
+                const r = Math.random();
+                if (r < 0.36) chosen = types[0]; // تطوير السلاح
+                else if (r < 0.62) chosen = types[1]; // إطلاق سريع
+                else if (r < 0.80) chosen = types[3]; // شحن نوفا
+                else if (r < 0.93) chosen = types[2]; // درع
+                else chosen = types[4]; // حياة إضافية
+            }
+
+            powerups.push({
+                x, y,
+                vy: 125,
+                radius: 16,
+                type: chosen.type,
+                label: chosen.label,
+                color: chosen.color,
+                pulse: 0
+            });
+        }
+
+        // --- إنشاء انفجار جزيئات ---
+        function createExplosion(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 260 + 40;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1,
+                    decay: Math.random() * 1.6 + 0.9,
+                    size: Math.random() * 3.8 + 1.5,
+                    color
+                });
+            }
+        }
+
+        // --- نص عائم للنقاط ---
+        function addFloatingText(x, y, text, color = '#ffffff') {
+            floatingTexts.push({
+                x, y,
+                text,
+                color,
+                life: 1.0,
+                vy: -55
+            });
+        }
+
+        // --- تحديث النقاط والكومبو ---
+        function addScore(basePoints) {
+            comboTimer = 2.6;
+            const earned = Math.round(basePoints * combo);
+            score += earned;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('nazzeh_ultra_nova_best', highScore.toString());
+            }
+            combo = Math.min(8, combo + 0.25);
+            novaCharge = Math.min(100, novaCharge + 4.5);
+            updateHud();
+        }
+
+        // --- تحديث واجهة المستخدم (HUD) ---
+        function updateHud() {
+            scoreVal.textContent = score.toLocaleString();
+            highScoreVal.textContent = highScore.toLocaleString();
+            waveVal.textContent = wave;
+
+            let hearts = '';
+            for (let i = 0; i < player.lives; i++) hearts += '❤️';
+            if (player.shieldTimer > 0) hearts += '🛡️';
+            livesVal.textContent = hearts || '💀';
+
+            const pct = Math.floor(novaCharge);
+            novaBarFill.style.width = `${pct}%`;
+            novaPct.textContent = `${pct}%`;
+
+            if (pct >= 100 && gameState === 'PLAYING') {
+                novaTriggerBtn.style.display = 'block';
+            } else {
+                novaTriggerBtn.style.display = 'none';
+            }
+
+            if (combo >= 1.5) {
+                comboBadge.textContent = `COMBO x${combo.toFixed(1)}`;
+                comboBadge.classList.add('active');
+            } else {
+                comboBadge.classList.remove('active');
+            }
+        }
+
+        // --- تعرض اللاعب للضرر ---
+        function damagePlayer() {
+            if (player.invulnTimer > 0) return;
+
+            if (player.shieldTimer > 0) {
+                player.shieldTimer = 0;
+                player.invulnTimer = 1.2;
+                sound.playHit();
+                createExplosion(player.x, player.y, '#38bdf8', 20);
+                addFloatingText(player.x, player.y - 25, 'انكسر الدرع!', '#38bdf8');
+                updateHud();
+                return;
+            }
+
+            player.lives--;
+            player.invulnTimer = 1.8;
+            player.weaponLevel = Math.max(1, player.weaponLevel - 1);
+            combo = 1;
+            screenShake = 16;
+            sound.playHit();
+            createExplosion(player.x, player.y, '#ff2a85', 30);
+            updateHud();
+
+            if (player.lives <= 0) {
+                endGame();
+            }
+        }
+
+        // --- تحديث منطق اللعبة في كل إطار ---
+        function update(dt) {
+            // تحديث النجوم في الخلفية دائماً لإعطاء حيوية
+            for (const s of stars) {
+                s.y += s.speed * dt * (gameState === 'PLAYING' ? 1.35 : 0.5);
+                if (s.y > height) {
+                    s.y = -5;
+                    s.x = Math.random() * width;
+                }
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            // تقليل اهتزاز الشاشة ووميض النوفا
+            if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 45);
+            if (novaFlashAlpha > 0) novaFlashAlpha = Math.max(0, novaFlashAlpha - dt * 1.8);
+
+            // مؤقت الكومبو
+            if (comboTimer > 0) {
+                comboTimer -= dt;
+                if (comboTimer <= 0) {
+                    combo = 1;
+                    updateHud();
+                }
+            }
+
+            // تحديث حركة اللاعب
+            let moveX = 0;
+            let moveY = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) moveX += 1;
+            if (keys['ArrowUp'] || keys['KeyW']) moveY -= 1;
+            if (keys['ArrowDown'] || keys['KeyS']) moveY += 1;
+
+            if (moveX !== 0 || moveY !== 0) {
+                const len = Math.hypot(moveX, moveY);
+                player.x += (moveX / len) * player.speed * dt;
+                player.y += (moveY / len) * player.speed * dt;
+                player.tilt = (moveX / len) * 0.28;
+            } else if (pointerActive) {
+                const dx = pointerX - player.x;
+                const dy = pointerY - player.y;
+                player.x += dx * Math.min(1, dt * 16);
+                player.y += dy * Math.min(1, dt * 16);
+                player.tilt = Math.max(-0.35, Math.min(0.35, dx * 0.012));
+            } else {
+                player.tilt *= 0.85;
+            }
+
+            // إبقاء اللاعب داخل حدود الشاشة
+            player.x = Math.max(player.radius + 8, Math.min(width - player.radius - 8, player.x));
+            player.y = Math.max(85, Math.min(height - player.radius - 18, player.y));
+
+            // مؤقتات اللاعب
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+            if (player.shieldTimer > 0) {
+                player.shieldTimer -= dt;
+                if (player.shieldTimer <= 0) updateHud();
+            }
+            if (player.rapidFireTimer > 0) player.rapidFireTimer -= dt;
+
+            // إطلاق النار التلقائي السريع
+            const fireCooldown = player.rapidFireTimer > 0 ? 0.11 : 0.18;
+            player.fireTimer -= dt;
+            if (player.fireTimer <= 0) {
+                firePlayerWeapons();
+                player.fireTimer = fireCooldown;
+            }
+
+            // إدارة توليد الأعداء والموجات
+            if (!boss) {
+                if (enemiesToSpawn > 0) {
+                    spawnTimer -= dt;
+                    if (spawnTimer <= 0) {
+                        spawnEnemy();
+                        enemiesToSpawn--;
+                        spawnTimer = Math.max(0.35, 1.05 - wave * 0.05);
+                    }
+                } else if (enemies.length === 0) {
+                    waveTransitionTimer -= dt;
+                    if (waveTransitionTimer <= 0) {
+                        startWave(wave + 1);
+                    }
+                }
+            }
+
+            // تحديث طلقات اللاعب
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                if (b.y < -20 || b.x < -20 || b.x > width + 20) {
+                    bullets.splice(i, 1);
+                }
+            }
+
+            // تحديث طلقات الأعداء
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                const eb = enemyBullets[i];
+                eb.x += eb.vx * dt;
+                eb.y += eb.vy * dt;
+
+                // اصطدام باللاعب
+                const dist = Math.hypot(eb.x - player.x, eb.y - player.y);
+                if (dist < eb.r + player.radius * 0.72) 
